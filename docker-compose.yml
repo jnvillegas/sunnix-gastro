@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sunnix-gastro-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sunnix_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sunnix_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sunnix_gastro}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sunnix_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sunnix_admin} -d ${POSTGRES_DB:-sunnix_gastro}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sunnix_postgres_data:

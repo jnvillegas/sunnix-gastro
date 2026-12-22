@@ -1,0 +1,540 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum StaffRole {
+  ADMIN
+  SUPERVISOR
+  WAITER
+  KITCHEN
+  BAR
+  CASHIER
+}
+
+enum StationType {
+  KITCHEN
+  BAR
+  GRILL
+  PASTRY
+  OTHER
+}
+
+enum TableOccupancyStatus {
+  FREE
+  OCCUPIED
+  NEEDS_CLEANING
+}
+
+enum TableSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum OrderStatus {
+  PENDING_ACCEPTANCE
+  CONFIRMED
+  REJECTED
+  IN_PREPARATION
+  READY
+  PICKED_UP
+  DELIVERED
+  CANCELED
+}
+
+enum OrderSource {
+  CLIENT_QR
+  WAITER_MANUAL
+  REPLACEMENT
+}
+
+enum ComandaStatus {
+  NEW
+  IN_PREPARATION
+  READY
+  PICKED_UP
+  DELIVERED
+  CANCELED
+}
+
+enum AttentionRequestStatus {
+  PENDING
+  ACKNOWLEDGED
+  IN_PROGRESS
+  RESOLVED
+  CANCELED
+}
+
+enum BillStatus {
+  OPEN
+  BILL_REQUESTED
+  BILL_PRESENTED
+  PARTIAL_PAYMENT
+  PAID
+  CLOSED
+}
+
+enum PaymentMethod {
+  CASH
+  DEBIT_CARD
+  CREDIT_CARD
+  BANK_TRANSFER
+  DIGITAL_WALLET
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches          Branch[]
+  staffUsers        StaffUser[]
+  sectors           Sector[]
+  prepStations      PrepStation[]
+  diningTables      DiningTable[]
+  categories        Category[]
+  products          Product[]
+  tableSessions     TableSession[]
+  orders            Order[]
+  comandas          Comanda[]
+  attentionRequests AttentionRequest[]
+  bills             Bill[]
+  payments          Payment[]
+  slaAlertConfigs   SlaAlertConfig[]
+  auditLogs         AuditLog[]
+
+  @@map("organizations")
+}
+
+model Branch {
+  id                String   @id @default(uuid()) @db.Uuid
+  organizationId    String   @db.Uuid
+  name              String
+  slug              String
+  address           String?
+  phone             String?
+  currency          String   @default("ARS")
+  requireSessionPin Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  staffUsers        StaffUser[]
+  sectors           Sector[]
+  prepStations      PrepStation[]
+  diningTables      DiningTable[]
+  categories        Category[]
+  products          Product[]
+  tableSessions     TableSession[]
+  orders            Order[]
+  comandas          Comanda[]
+  attentionRequests AttentionRequest[]
+  bills             Bill[]
+  payments          Payment[]
+  slaAlertConfigs   SlaAlertConfig[]
+  auditLogs         AuditLog[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+  @@map("branches")
+}
+
+model StaffUser {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  branchId       String?   @db.Uuid
+  email          String    @unique
+  passwordHash   String
+  fullName       String
+  role           StaffRole
+  kdsPinHash     String?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch            Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  refreshTokens     RefreshToken[]
+  assignedTables    DiningTable[]      @relation("TableAssignedWaiter")
+  tableSessions     TableSession[]     @relation("SessionAssignedWaiter")
+  ordersHandled     Order[]            @relation("OrderAssignedWaiter")
+  attentionHandled  AttentionRequest[] @relation("AttentionAssignedWaiter")
+  paymentsRecorded  Payment[]          @relation("PaymentRecordedBy")
+  auditLogs         AuditLog[]
+
+  @@index([organizationId, branchId])
+  @@map("staff_users")
+}
+
+model RefreshToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  staffUserId String    @db.Uuid
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+
+  @@index([staffUserId])
+  @@map("refresh_tokens")
+}
+
+model Sector {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  branchId       String   @db.Uuid
+  name           String
+  displayOrder   Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  diningTables DiningTable[]
+
+  @@unique([branchId, name])
+  @@index([organizationId, branchId])
+  @@map("sectors")
+}
+
+model PrepStation {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  branchId       String      @db.Uuid
+  name           String
+  type           StationType
+  requireKdsPin  Boolean     @default(false)
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  products     Product[]
+  comandas     Comanda[]
+
+  @@unique([branchId, name])
+  @@index([organizationId, branchId])
+  @@map("prep_stations")
+}
+
+model DiningTable {
+  id               String               @id @default(uuid()) @db.Uuid
+  organizationId   String               @db.Uuid
+  branchId         String               @db.Uuid
+  sectorId         String               @db.Uuid
+  assignedWaiterId String?              @db.Uuid
+  number           String
+  capacity         Int                  @default(4)
+  qrCode           String               @unique
+  occupancyStatus  TableOccupancyStatus @default(FREE)
+  isActive         Boolean              @default(true)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  sector         Sector         @relation(fields: [sectorId], references: [id], onDelete: Restrict)
+  assignedWaiter StaffUser?     @relation("TableAssignedWaiter", fields: [assignedWaiterId], references: [id], onDelete: SetNull)
+  sessions       TableSession[]
+
+  @@unique([branchId, number])
+  @@index([organizationId, branchId])
+  @@map("dining_tables")
+}
+
+model Category {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  branchId       String   @db.Uuid
+  name           String
+  description    String?
+  displayOrder   Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  products     Product[]
+
+  @@unique([branchId, name])
+  @@index([organizationId, branchId])
+  @@map("categories")
+}
+
+model Product {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  branchId       String   @db.Uuid
+  categoryId     String   @db.Uuid
+  prepStationId  String   @db.Uuid
+  name           String
+  description    String?
+  imageUrl       String?
+  priceCents     Int
+  ingredients    String?
+  allergens      String[] @default([])
+  isAvailable    Boolean  @default(true)
+  isActive       Boolean  @default(true)
+  displayOrder   Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  category     Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  prepStation  PrepStation  @relation(fields: [prepStationId], references: [id], onDelete: Restrict)
+  orderItems   OrderItem[]
+
+  @@index([organizationId, branchId, categoryId])
+  @@map("products")
+}
+
+model TableSession {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @db.Uuid
+  branchId         String             @db.Uuid
+  diningTableId    String             @db.Uuid
+  assignedWaiterId String?            @db.Uuid
+  sessionToken     String             @unique
+  sessionPin       String?
+  guestCount       Int                @default(1)
+  status           TableSessionStatus @default(OPEN)
+  openedAt         DateTime           @default(now())
+  closedAt         DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch            Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  diningTable       DiningTable        @relation(fields: [diningTableId], references: [id], onDelete: Restrict)
+  assignedWaiter    StaffUser?         @relation("SessionAssignedWaiter", fields: [assignedWaiterId], references: [id], onDelete: SetNull)
+  orders            Order[]
+  attentionRequests AttentionRequest[]
+  bill              Bill?
+
+  @@index([organizationId, branchId, status])
+  @@index([diningTableId, status])
+  @@map("table_sessions")
+}
+
+model Order {
+  id               String      @id @default(uuid()) @db.Uuid
+  organizationId   String      @db.Uuid
+  branchId         String      @db.Uuid
+  tableSessionId   String      @db.Uuid
+  assignedWaiterId String?     @db.Uuid
+  orderNumber      Int
+  idempotencyKey   String
+  source           OrderSource @default(CLIENT_QR)
+  status           OrderStatus @default(PENDING_ACCEPTANCE)
+  rejectionReason  String?
+  subtotalCents    Int         @default(0)
+  submittedAt      DateTime    @default(now())
+  acceptedAt       DateTime?
+  deliveredAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableSession   TableSession @relation(fields: [tableSessionId], references: [id], onDelete: Restrict)
+  assignedWaiter StaffUser?   @relation("OrderAssignedWaiter", fields: [assignedWaiterId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+  comandas       Comanda[]
+
+  @@unique([tableSessionId, idempotencyKey])
+  @@index([organizationId, branchId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String        @id @default(uuid()) @db.Uuid
+  orderId             String        @db.Uuid
+  productId           String        @db.Uuid
+  productNameSnapshot String
+  unitPriceCents      Int
+  quantity            Int
+  notes               String?
+  modifiersSnapshot   Json?
+  status              ComandaStatus @default(NEW)
+  cancelReason        String?
+  replacesOrderItemId String?       @db.Uuid
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  comandaItems ComandaItem[]
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Comanda {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  branchId       String        @db.Uuid
+  orderId        String        @db.Uuid
+  prepStationId  String        @db.Uuid
+  comandaNumber  Int
+  status         ComandaStatus @default(NEW)
+  receivedAt     DateTime      @default(now())
+  startedAt      DateTime?
+  readyAt        DateTime?
+  pickedUpAt     DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  prepStation  PrepStation   @relation(fields: [prepStationId], references: [id], onDelete: Restrict)
+  items        ComandaItem[]
+
+  @@index([organizationId, branchId, prepStationId, status])
+  @@map("comandas")
+}
+
+model ComandaItem {
+  id          String        @id @default(uuid()) @db.Uuid
+  comandaId   String        @db.Uuid
+  orderItemId String        @db.Uuid
+  status      ComandaStatus @default(NEW)
+  updatedAt   DateTime      @updatedAt
+
+  comanda   Comanda   @relation(fields: [comandaId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([comandaId])
+  @@map("comanda_items")
+}
+
+model AttentionRequest {
+  id               String                 @id @default(uuid()) @db.Uuid
+  organizationId   String                 @db.Uuid
+  branchId         String                 @db.Uuid
+  tableSessionId   String                 @db.Uuid
+  assignedWaiterId String?                @db.Uuid
+  reason           String?
+  status           AttentionRequestStatus @default(PENDING)
+  requestedAt      DateTime               @default(now())
+  acknowledgedAt   DateTime?
+  resolvedAt       DateTime?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableSession   TableSession @relation(fields: [tableSessionId], references: [id], onDelete: Cascade)
+  assignedWaiter StaffUser?   @relation("AttentionAssignedWaiter", fields: [assignedWaiterId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, branchId, status])
+  @@map("attention_requests")
+}
+
+model Bill {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  branchId       String     @db.Uuid
+  tableSessionId String     @unique @db.Uuid
+  status         BillStatus @default(OPEN)
+  subtotalCents  Int        @default(0)
+  discountCents  Int        @default(0)
+  discountReason String?
+  totalCents     Int        @default(0)
+  paidCents      Int        @default(0)
+  requestedAt    DateTime?
+  presentedAt    DateTime?
+  paidAt         DateTime?
+  closedAt       DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tableSession TableSession @relation(fields: [tableSessionId], references: [id], onDelete: Restrict)
+  payments     Payment[]
+
+  @@index([organizationId, branchId, status])
+  @@map("bills")
+}
+
+model Payment {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @db.Uuid
+  branchId         String        @db.Uuid
+  billId           String        @db.Uuid
+  recordedByUserId String        @db.Uuid
+  method           PaymentMethod
+  amountCents      Int
+  reference        String?
+  paidAt           DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  bill           Bill         @relation(fields: [billId], references: [id], onDelete: Restrict)
+  recordedByUser StaffUser    @relation("PaymentRecordedBy", fields: [recordedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, branchId, billId])
+  @@map("payments")
+}
+
+model SlaAlertConfig {
+  id                     String   @id @default(uuid()) @db.Uuid
+  organizationId         String   @db.Uuid
+  branchId               String   @unique @db.Uuid
+  orderAcceptMaxSec      Int      @default(180)
+  kitchenPrepMaxSec      Int      @default(1500)
+  barPrepMaxSec          Int      @default(420)
+  pickupMaxSec           Int      @default(180)
+  attentionCallMaxSec    Int      @default(300)
+  billDeliveryMaxSec     Int      @default(300)
+  billPaymentMaxSec      Int      @default(600)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("sla_alert_configs")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  branchId       String?  @db.Uuid
+  actorUserId    String?  @db.Uuid
+  entityType     String
+  entityId       String
+  action         String
+  fromState      String?
+  toState        String?
+  reason         String?
+  metadata       Json?
+  occurredAt     DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  actorUser    StaffUser?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, branchId, entityType, entityId])
+  @@index([occurredAt])
+  @@map("audit_logs")
+}

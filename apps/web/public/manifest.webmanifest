@@ -1,0 +1,10 @@
+{
+  "name": "Sunnix Gastro",
+  "short_name": "Sunnix Gastro",
+  "description": "Plataforma integral de gestión gastronómica en tiempo real",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0A0A",
+  "theme_color": "#D8B36A",
+  "lang": "es-AR"
+}
