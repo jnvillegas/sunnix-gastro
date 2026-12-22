@@ -13,7 +13,12 @@ import { SocketEventName, SocketRooms } from '@sunnix/shared';
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    origin: (
+      process.env.CORS_ORIGIN || 'http://localhost:3000,http://localhost:3001'
+    )
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
     credentials: true,
   },
 })

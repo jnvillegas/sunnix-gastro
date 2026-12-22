@@ -92,6 +92,7 @@ export default function ClientQrPortalPage() {
   const [data, setData] = useState<QrPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeCategoryId, setActiveCategoryId] = useState<string>('ALL');
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -117,7 +118,6 @@ export default function ClientQrPortalPage() {
     loadData();
   }, [loadData]);
 
-  // Real-time Socket.IO subscription + full resync on reconnect
   useEffect(() => {
     const sessionId = data?.session?.id;
     if (!sessionId) return;
@@ -281,17 +281,17 @@ export default function ClientQrPortalPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center px-4">
-        <p className="text-sm text-neutral-400">Cargando mesa...</p>
+      <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4">
+        <p className="text-sm text-[#A69F95]">Cargando tu mesa...</p>
       </main>
     );
   }
 
   if (error && !data) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center px-4">
-        <div className="rounded-2xl border border-red-900/60 bg-[#141414] p-6 text-center">
-          <p className="text-sm font-medium text-red-400">{error}</p>
+      <main className="mx-auto flex min-h-screen max-w-xl items-center justify-center px-4">
+        <div className="rounded-2xl border border-[#D92B2B]/40 bg-[#141210] p-6 text-center">
+          <p className="text-sm font-medium text-[#F5F2EB]">{error}</p>
         </div>
       </main>
     );
@@ -299,59 +299,82 @@ export default function ClientQrPortalPage() {
 
   if (!data) return null;
 
+  const visibleCategories =
+    activeCategoryId === 'ALL'
+      ? data.menu
+      : data.menu.filter((c) => c.id === activeCategoryId);
+
   return (
-    <main className="mx-auto min-h-screen max-w-2xl px-4 py-6 pb-28">
-      <header className="mb-6 rounded-2xl border border-neutral-800 bg-[#141414] p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#D8B36A]">
-          {data.organization.name}
-        </p>
-        <div className="mt-2 flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold text-white">
-            Mesa {data.table.number}
-          </h1>
-          <span className="text-xs text-neutral-400">
-            {data.table.sector.name}
-          </span>
-        </div>
-        {data.session && (
-          <p className="mt-1 text-xs text-neutral-400">
-            Comensales: {data.session.guestCount} · Mozo:{' '}
-            <span className="text-neutral-200">
-              {data.session.assignedWaiter?.fullName ?? 'Asignado'}
+    <main className="mx-auto min-h-screen max-w-xl px-4 py-6 pb-28">
+      {/* Brand Masthead */}
+      <header className="mb-6 rounded-2xl border border-[#2C2824] bg-gradient-to-b from-[#1A1614] to-[#141210] p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#D92B2B]" />
+              <p className="font-display text-lg font-bold tracking-[0.14em] text-[#F5F2EB]">
+                ARGENTO
+              </p>
+            </div>
+            <p className="mt-0.5 text-[11px] tracking-[0.2em] text-[#C89B54] uppercase">
+              Parrilla &amp; Restaurante · El fuego nos reúne
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="inline-block rounded-lg border border-[#C89B54]/40 bg-[#0B0B0B] px-2.5 py-1 text-xs font-semibold text-[#C89B54]">
+              Mesa {data.table.number}
             </span>
-          </p>
+            <p className="mt-1 text-[11px] text-[#A69F95]">
+              {data.table.sector.name}
+            </p>
+          </div>
+        </div>
+
+        {data.session && (
+          <div className="mt-4 flex items-center justify-between border-t border-[#2C2824] pt-3 text-xs text-[#A69F95]">
+            <span>
+              Comensales:{' '}
+              <strong className="text-[#F5F2EB]">{data.session.guestCount}</strong>
+            </span>
+            <span>
+              Mozo:{' '}
+              <strong className="text-[#F5F2EB]">
+                {data.session.assignedWaiter?.fullName ?? 'Asignado'}
+              </strong>
+            </span>
+          </div>
         )}
       </header>
 
       {!data.session ? (
-        <section className="rounded-2xl border border-neutral-800 bg-[#141414] p-6 text-center">
-          <h2 className="text-base font-semibold text-white">
+        <section className="rounded-2xl border border-[#2C2824] bg-[#141210] p-7 text-center">
+          <h2 className="font-display text-lg font-semibold text-[#F5F2EB]">
             Mesa aún no habilitada
           </h2>
-          <p className="mt-2 text-sm text-neutral-400">
+          <p className="mt-2 text-sm text-[#A69F95]">
             Avisale a tu mozo para realizar la apertura de la Mesa{' '}
-            {data.table.number} y habilitar los pedidos desde tu celular.
+            {data.table.number} y empezar a pedir desde tu celular.
           </p>
           <button
             onClick={loadData}
-            className="mt-4 rounded-xl bg-[#D8B36A] px-4 py-2 text-sm font-semibold text-black"
+            className="mt-5 rounded-xl bg-[#C89B54] px-5 py-2.5 text-sm font-semibold text-[#0B0B0B] transition-colors hover:bg-[#E0B975]"
           >
             Actualizar estado
           </button>
         </section>
       ) : (
         <>
-          {/* Quick Service Actions: Llamar al mozo & Pedir la cuenta */}
+          {/* Service Actions */}
           <section className="mb-5 grid grid-cols-2 gap-3">
             <button
               disabled={callingWaiter}
               onClick={() => callWaiter('Atención general')}
-              className="rounded-2xl border border-neutral-800 bg-[#141414] px-4 py-3.5 text-center transition-colors hover:border-[#D8B36A]/60 disabled:opacity-50"
+              className="rounded-2xl border border-[#2C2824] bg-[#141210] px-4 py-3.5 text-center transition-colors hover:border-[#C89B54]/60 disabled:opacity-50"
             >
-              <span className="block text-sm font-semibold text-white">
+              <span className="block text-sm font-semibold text-[#F5F2EB]">
                 Llamar al mozo
               </span>
-              <span className="mt-0.5 block text-[11px] text-neutral-400">
+              <span className="mt-0.5 block text-xs text-[#A69F95]">
                 {data.session.attentionRequests?.[0]
                   ? data.session.attentionRequests[0].status === 'ACKNOWLEDGED'
                     ? 'Tu mozo va en camino'
@@ -367,25 +390,25 @@ export default function ClientQrPortalPage() {
                 data.session.bill?.status === 'PAID'
               }
               onClick={() => requestBill(false)}
-              className="rounded-2xl border border-[#D8B36A]/40 bg-[#141414] px-4 py-3.5 text-center transition-colors hover:bg-[#D8B36A]/10 disabled:opacity-60"
+              className="rounded-2xl border border-[#C89B54]/40 bg-[#141210] px-4 py-3.5 text-center transition-colors hover:bg-[#C89B54]/10 disabled:opacity-60"
             >
-              <span className="block text-sm font-semibold text-[#D8B36A]">
+              <span className="block text-sm font-semibold text-[#C89B54]">
                 {data.session.bill && data.session.bill.status !== 'OPEN'
                   ? BILL_STATUS_LABEL[data.session.bill.status] ?? 'Cuenta solicitada'
                   : 'Pedir la cuenta'}
               </span>
-              <span className="mt-0.5 block text-[11px] text-neutral-400">
+              <span className="mt-0.5 block text-xs text-[#A69F95]">
                 Total: {formatArs(data.session.bill?.totalCents ?? 0)}
               </span>
             </button>
           </section>
 
           {pendingBillWarning && (
-            <section className="mb-5 rounded-2xl border border-amber-600/50 bg-[#141414] p-4">
-              <p className="text-sm font-semibold text-amber-400">
+            <section className="mb-5 rounded-2xl border border-[#E86A17]/50 bg-[#141210] p-4">
+              <p className="text-sm font-semibold text-[#E86A17]">
                 Tenés pedidos aún en curso
               </p>
-              <p className="mt-1 text-xs text-neutral-300">
+              <p className="mt-1 text-xs text-[#F5F2EB]/80">
                 Hay {pendingBillWarning.length} pedido(s) todavía sin entregar.
                 ¿Querés pedir la cuenta de todos modos?
               </p>
@@ -393,13 +416,13 @@ export default function ClientQrPortalPage() {
                 <button
                   disabled={submitting}
                   onClick={() => requestBill(true)}
-                  className="rounded-xl bg-[#D8B36A] px-3.5 py-2 text-xs font-bold text-black"
+                  className="rounded-xl bg-[#C89B54] px-3.5 py-2 text-xs font-bold text-[#0B0B0B]"
                 >
                   Sí, pedir la cuenta
                 </button>
                 <button
                   onClick={() => setPendingBillWarning(null)}
-                  className="rounded-xl border border-neutral-700 px-3.5 py-2 text-xs text-neutral-300"
+                  className="rounded-xl border border-[#2C2824] px-3.5 py-2 text-xs text-[#A69F95]"
                 >
                   Esperar
                 </button>
@@ -408,29 +431,29 @@ export default function ClientQrPortalPage() {
           )}
 
           {outOfStock && (
-            <section className="mb-5 rounded-2xl border border-orange-500/40 bg-[#141414] p-5">
-              <p className="text-sm font-semibold text-orange-400">
+            <section className="mb-5 rounded-2xl border border-[#D92B2B]/50 bg-[#141210] p-5">
+              <p className="text-sm font-semibold text-[#E86A17]">
                 Tenemos una novedad sobre tu pedido
               </p>
-              <p className="mt-1 text-sm text-neutral-200">
+              <p className="mt-1 text-sm text-[#F5F2EB]">
                 {outOfStock.productName} se encuentra agotado y fue descontado de
                 tu cuenta.
               </p>
               {outOfStock.alternatives.length > 0 && (
-                <div className="mt-4 space-y-2 border-t border-neutral-800 pt-3">
-                  <p className="text-xs text-neutral-400">
+                <div className="mt-4 space-y-2 border-t border-[#2C2824] pt-3">
+                  <p className="text-xs text-[#A69F95]">
                     Podés seleccionar otra de nuestras especialidades:
                   </p>
                   {outOfStock.alternatives.map((alt) => (
                     <div
                       key={alt.id}
-                      className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2.5"
+                      className="flex items-center justify-between rounded-xl border border-[#2C2824] bg-[#1C1916] px-3 py-2.5"
                     >
                       <div>
-                        <p className="text-sm font-medium text-white">
+                        <p className="text-sm font-medium text-[#F5F2EB]">
                           {alt.name}
                         </p>
-                        <p className="text-xs text-[#D8B36A]">
+                        <p className="text-xs font-semibold text-[#C89B54]">
                           {formatArs(alt.priceCents)}
                         </p>
                       </div>
@@ -442,7 +465,7 @@ export default function ClientQrPortalPage() {
                             replacesOrderItemId: outOfStock.orderItemId,
                           })
                         }
-                        className="rounded-lg bg-[#D8B36A] px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-50"
+                        className="rounded-lg bg-[#C89B54] px-3 py-1.5 text-xs font-semibold text-[#0B0B0B] disabled:opacity-50"
                       >
                         Elegir
                       </button>
@@ -452,7 +475,7 @@ export default function ClientQrPortalPage() {
               )}
               <button
                 onClick={() => setOutOfStock(null)}
-                className="mt-3 text-xs text-neutral-400 underline"
+                className="mt-3 text-xs text-[#A69F95] underline"
               >
                 Cerrar aviso
               </button>
@@ -465,48 +488,75 @@ export default function ClientQrPortalPage() {
             </div>
           )}
           {error && (
-            <div className="mb-4 rounded-xl border border-red-800/60 bg-red-950/40 px-4 py-3 text-xs text-red-300">
+            <div className="mb-4 rounded-xl border border-[#D92B2B]/50 bg-[#D92B2B]/10 px-4 py-3 text-xs text-red-300">
               {error}
             </div>
           )}
 
+          {/* Category Filter Pills */}
+          <nav className="mb-5 flex gap-2 overflow-x-auto pb-1">
+            <button
+              onClick={() => setActiveCategoryId('ALL')}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                activeCategoryId === 'ALL'
+                  ? 'bg-[#C89B54] text-[#0B0B0B]'
+                  : 'border border-[#2C2824] bg-[#141210] text-[#A69F95]'
+              }`}
+            >
+              Toda la carta
+            </button>
+            {data.menu.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setActiveCategoryId(cat.id)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  activeCategoryId === cat.id
+                    ? 'bg-[#C89B54] text-[#0B0B0B]'
+                    : 'border border-[#2C2824] bg-[#141210] text-[#A69F95]'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </nav>
+
           {/* Menu */}
           <section className="space-y-6">
-            {data.menu.map((cat) => (
+            {visibleCategories.map((cat) => (
               <div key={cat.id}>
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#D8B36A]">
+                <h2 className="font-display mb-3 text-sm font-semibold tracking-[0.12em] text-[#C89B54] uppercase">
                   {cat.name}
                 </h2>
                 <div className="space-y-2.5">
                   {cat.products.map((product) => (
                     <div
                       key={product.id}
-                      className={`flex items-center justify-between gap-4 rounded-2xl border border-neutral-800 bg-[#141414] p-4 ${
+                      className={`flex items-center justify-between gap-4 rounded-2xl border border-[#2C2824] bg-[#141210] p-4 ${
                         !product.isAvailable ? 'opacity-50' : ''
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-white">
+                        <p className="text-sm font-semibold text-[#F5F2EB]">
                           {product.name}
                         </p>
                         {product.description && (
-                          <p className="mt-0.5 text-xs text-neutral-400">
+                          <p className="mt-0.5 text-xs text-[#A69F95]">
                             {product.description}
                           </p>
                         )}
-                        <p className="mt-1.5 text-sm font-semibold text-[#D8B36A]">
+                        <p className="mt-2 text-sm font-bold text-[#C89B54]">
                           {formatArs(product.priceCents)}
                         </p>
                       </div>
                       {product.isAvailable ? (
                         <button
                           onClick={() => addToCart(product)}
-                          className="shrink-0 rounded-xl border border-[#D8B36A]/50 bg-[#D8B36A]/10 px-3.5 py-2 text-xs font-semibold text-[#D8B36A] hover:bg-[#D8B36A] hover:text-black"
+                          className="shrink-0 rounded-xl border border-[#C89B54]/50 bg-[#C89B54]/10 px-3.5 py-2 text-xs font-semibold text-[#C89B54] transition-colors hover:bg-[#C89B54] hover:text-[#0B0B0B]"
                         >
                           Agregar
                         </button>
                       ) : (
-                        <span className="shrink-0 rounded-full border border-neutral-700 px-2.5 py-1 text-[11px] text-neutral-400">
+                        <span className="shrink-0 rounded-full border border-[#2C2824] px-2.5 py-1 text-xs text-[#A69F95]">
                           Agotado
                         </span>
                       )}
@@ -519,33 +569,33 @@ export default function ClientQrPortalPage() {
 
           {/* Active Cart */}
           {cart.length > 0 && (
-            <section className="mt-8 rounded-2xl border border-[#D8B36A]/40 bg-[#141414] p-5">
-              <h2 className="text-sm font-semibold text-[#D8B36A]">
+            <section className="mt-8 rounded-2xl border border-[#C89B54]/50 bg-[#141210] p-5">
+              <h2 className="font-display text-sm font-semibold tracking-wider text-[#C89B54] uppercase">
                 Mesa {data.table.number} · Tu pedido
               </h2>
               <div className="mt-3 space-y-3">
                 {cart.map((entry) => (
                   <div
                     key={entry.product.id}
-                    className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-3"
+                    className="rounded-xl border border-[#2C2824] bg-[#1C1916] p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-white">
+                      <span className="text-sm font-medium text-[#F5F2EB]">
                         {entry.quantity} × {entry.product.name}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-[#D8B36A]">
+                        <span className="text-sm font-semibold text-[#C89B54]">
                           {formatArs(entry.product.priceCents * entry.quantity)}
                         </span>
                         <button
                           onClick={() => updateQty(entry.product.id, -1)}
-                          className="h-6 w-6 rounded-md border border-neutral-700 text-xs text-white"
+                          className="h-6 w-6 rounded-md border border-[#2C2824] text-xs text-[#F5F2EB]"
                         >
                           -
                         </button>
                         <button
                           onClick={() => updateQty(entry.product.id, 1)}
-                          className="h-6 w-6 rounded-md border border-neutral-700 text-xs text-white"
+                          className="h-6 w-6 rounded-md border border-[#2C2824] text-xs text-[#F5F2EB]"
                         >
                           +
                         </button>
@@ -557,24 +607,24 @@ export default function ClientQrPortalPage() {
                       onChange={(e) =>
                         updateNotes(entry.product.id, e.target.value)
                       }
-                      placeholder="Observaciones (ej. sin sal, con hielo...)"
-                      className="mt-2 w-full rounded-lg border border-neutral-800 bg-[#0A0A0A] px-2.5 py-1.5 text-xs text-neutral-200 placeholder:text-neutral-500"
+                      placeholder="Observaciones (ej. jugoso, sin sal, con hielo...)"
+                      className="mt-2 w-full rounded-lg border border-[#2C2824] bg-[#0B0B0B] px-2.5 py-1.5 text-xs text-[#F5F2EB] placeholder:text-[#A69F95]/70"
                     />
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-neutral-800 pt-3">
-                <span className="text-sm font-semibold text-white">
+              <div className="mt-4 flex items-center justify-between border-t border-[#2C2824] pt-3">
+                <span className="text-sm font-semibold text-[#F5F2EB]">
                   Total del pedido
                 </span>
-                <span className="text-lg font-bold text-[#D8B36A]">
+                <span className="text-lg font-bold text-[#C89B54]">
                   {formatArs(cartTotalCents)}
                 </span>
               </div>
               <button
                 disabled={submitting}
                 onClick={() => submitOrder()}
-                className="mt-4 w-full rounded-xl bg-[#D8B36A] py-3 text-sm font-bold text-black transition-opacity disabled:opacity-50"
+                className="mt-4 w-full rounded-xl bg-[#C89B54] py-3 text-sm font-bold text-[#0B0B0B] transition-colors hover:bg-[#E0B975] disabled:opacity-50"
               >
                 {submitting ? 'Enviando...' : 'Confirmar pedido'}
               </button>
@@ -582,20 +632,20 @@ export default function ClientQrPortalPage() {
           )}
 
           {/* Consumption History */}
-          <section className="mt-8 rounded-2xl border border-neutral-800 bg-[#141414] p-5">
-            <h2 className="text-sm font-semibold text-white">
+          <section className="mt-8 rounded-2xl border border-[#2C2824] bg-[#141210] p-5">
+            <h2 className="text-sm font-semibold text-[#F5F2EB]">
               Mesa {data.table.number} · Historial de consumos
             </h2>
             {data.session.orders.length === 0 ? (
-              <p className="mt-3 text-xs text-neutral-400">
+              <p className="mt-3 text-xs text-[#A69F95]">
                 Todavía no realizaste pedidos en esta sesión.
               </p>
             ) : (
-              <div className="mt-3 divide-y divide-neutral-800">
+              <div className="mt-3 divide-y divide-[#2C2824]">
                 {data.session.orders.map((ord) => (
                   <div key={ord.id} className="py-3">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-white">
+                      <span className="font-medium text-[#F5F2EB]">
                         Pedido #{String(ord.orderNumber).padStart(3, '0')}
                       </span>
                       <span
@@ -604,36 +654,34 @@ export default function ClientQrPortalPage() {
                             ? 'text-emerald-400'
                             : ord.status === 'REJECTED' ||
                                 ord.status === 'CANCELED'
-                              ? 'text-red-400'
-                              : 'text-orange-400'
+                              ? 'text-[#D92B2B]'
+                              : 'text-[#E86A17]'
                         }`}
                       >
                         {ORDER_STATUS_LABEL[ord.status] ?? ord.status}
                       </span>
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-[#F5F2EB]">
                         {formatArs(ord.subtotalCents)}
                       </span>
                     </div>
-                    <ul className="mt-1.5 space-y-0.5 text-xs text-neutral-400">
+                    <ul className="mt-1.5 space-y-0.5 text-xs text-[#A69F95]">
                       {ord.items.map((item) => (
                         <li
                           key={item.id}
                           className={
                             item.status === 'CANCELED'
-                              ? 'line-through text-neutral-500'
+                              ? 'line-through opacity-60'
                               : ''
                           }
                         >
                           {item.quantity} × {item.productNameSnapshot}
                           {item.notes ? ` (${item.notes})` : ''}
-                          {item.status === 'CANCELED'
-                            ? ` · Cancelado`
-                            : ''}
+                          {item.status === 'CANCELED' ? ' · Cancelado' : ''}
                         </li>
                       ))}
                     </ul>
                     {ord.rejectionReason && (
-                      <p className="mt-1 text-xs text-red-400">
+                      <p className="mt-1 text-xs text-[#D92B2B]">
                         Motivo: {ord.rejectionReason}
                       </p>
                     )}
@@ -641,11 +689,11 @@ export default function ClientQrPortalPage() {
                 ))}
               </div>
             )}
-            <div className="mt-3 flex items-center justify-between border-t border-neutral-800 pt-3">
-              <span className="text-sm font-semibold text-white">
+            <div className="mt-3 flex items-center justify-between border-t border-[#2C2824] pt-3">
+              <span className="text-sm font-semibold text-[#F5F2EB]">
                 Total acumulado confirmado
               </span>
-              <span className="text-lg font-bold text-white">
+              <span className="text-lg font-bold text-[#F5F2EB]">
                 {formatArs(data.session.bill?.totalCents ?? 0)}
               </span>
             </div>

@@ -33,7 +33,7 @@ async function main() {
       organizationId: org.id,
       name: 'ARGENTO - Casa Central',
       slug: 'casa-central',
-      address: 'Av. Libertador 1450',
+      address: 'Av. El Éxodo esq. 23 de Agosto - Perico, Jujuy',
       currency: 'ARS',
       requireSessionPin: false,
     },

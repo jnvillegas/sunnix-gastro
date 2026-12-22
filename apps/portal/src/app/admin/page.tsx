@@ -1,12 +1,11 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
   StaffLoginCard,
   StaffSession,
 } from '@/components/StaffLoginCard';
-import { apiFetch, formatArs, PAYMENT_METHOD_LABEL } from '@/lib/api';
+import { apiFetch, formatArs, MENU_BASE, PAYMENT_METHOD_LABEL } from '@/lib/api';
 
 interface AdminBootstrap {
   branch: { id: string; name: string };
@@ -510,13 +509,14 @@ export default function AdminPortalPage() {
                     {t.sector.name} · QR: {t.qrCode}
                   </p>
                 </div>
-                <Link
-                  href={`/m/${t.qrCode}`}
+                <a
+                  href={`${MENU_BASE}/m/${t.qrCode}`}
                   target="_blank"
+                  rel="noreferrer"
                   className="rounded-lg border border-[#D8B36A]/50 px-2.5 py-1 text-xs text-[#D8B36A]"
                 >
                   Abrir QR
-                </Link>
+                </a>
               </div>
             ))}
           </section>

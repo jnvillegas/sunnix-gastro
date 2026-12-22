@@ -13,6 +13,7 @@ import {
   COMANDA_STATUS_LABEL,
   createRealtimeSocket,
   formatArs,
+  MENU_BASE,
 } from '@/lib/api';
 
 interface TableRow {
@@ -538,13 +539,14 @@ export default function WaiterPortalPage() {
                     <span className="text-xs font-semibold text-white">
                       {formatArs(activeSession.bill?.totalCents ?? 0)}
                     </span>
-                    <Link
-                      href={`/m/${t.qrCode}`}
+                    <a
+                      href={`${MENU_BASE}/m/${t.qrCode}`}
                       target="_blank"
+                      rel="noreferrer"
                       className="text-xs text-[#D8B36A] underline"
                     >
                       Ver QR
-                    </Link>
+                    </a>
                   </div>
                 ) : (
                   <button

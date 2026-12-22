@@ -4,6 +4,8 @@ export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 export const WS_BASE =
   process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:4000';
+export const MENU_BASE =
+  process.env.NEXT_PUBLIC_MENU_URL || 'http://localhost:3001';
 
 export function formatArs(cents: number): string {
   const amount = Math.round(cents / 100);

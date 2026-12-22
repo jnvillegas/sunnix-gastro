@@ -1,49 +1,38 @@
 # Sunnix Gastro
 
-Real-time gastronomic operations platform connecting diners (QR web portal without login), waiters, kitchen/bar KDS, cashier, supervisor, and administration in a multi-tenant SaaS architecture.
+Real-time gastronomic operations platform connecting diners (public QR web menu without login), waiters, kitchen/bar KDS, cashier, supervisor, and administration in a multi-tenant SaaS architecture.
 
-## Architecture
+## Architecture (Monorepo)
 
-- **Monorepo:** `pnpm` + Turborepo (`apps/api`, `apps/web`, `packages/shared`)
-- **Backend (`apps/api`):** NestJS (Fastify adapter) + Socket.IO + Prisma ORM + PostgreSQL 16 with **Row-Level Security (RLS)** for tenant isolation (`RN-020`)
-- **Frontend (`apps/web`):** Next.js 15 (App Router) + Tailwind CSS + PWA manifest
+- **Backend (`apps/api`, `:4000`):** NestJS (Fastify adapter) + Socket.IO + Prisma ORM + PostgreSQL 16 with **Row-Level Security (RLS)** (`RN-020`)
+- **Public Client QR Menu (`apps/menu`, `:3001`):** Lightweight Next.js 15 app dedicated to diners (`/m/[qrCode]`), zero login, ARGENTO Parrilla visual identity
+- **Restaurant Staff Portal (`apps/portal`, `:3000`):** Next.js 15 PWA with unified role-based `/login` for Waiters, Kitchen/Bar KDS, Cashier, Supervisor, and Admin
 - **Shared (`packages/shared`):** Domain enums, Socket.IO room/event contracts, and Zod validation schemas
 
-## MVP Modules Implemented
+## MVP Modules
 
-| Code | Module | Route |
+| Code | Module | App & Route |
 | :--- | :--- | :--- |
-| `01` | Client Portal (QR menu, cart, live status, call waiter, request bill) | `/m/[qrCode]` |
-| `02` | Waiter Management (tables, order acceptance, calls, deliveries) | `/waiter` |
-| `03` | Kitchen Display System (KDS) | `/kds/cocina` |
-| `04` | Bar Display System (KDS) | `/kds/barra` |
-| `05` | Cashier & Payments (partial/combined payments, equal split, table release) | `/cashier` |
-| `06` | Supervisor (live floor map, SLA alerts, dynamic waiter reassignment) | `/supervisor` |
-| `07` | Administration (commercial dashboard, catalog/prices, tables/QR, SLA config) | `/admin` |
+| `01` | Client Portal (QR menu, cart, live status, call waiter, bill) | `apps/menu` → `/m/[qrCode]` |
+| `02` | Waiter Management | `apps/portal` → `/waiter` |
+| `03` | Kitchen Display System (KDS) | `apps/portal` → `/kds/cocina` |
+| `04` | Bar Display System (KDS) | `apps/portal` → `/kds/barra` |
+| `05` | Cashier & Payments | `apps/portal` → `/cashier` |
+| `06` | Supervisor (Floor map, SLA alerts, waiter reassignment) | `apps/portal` → `/supervisor` |
+| `07` | Administration (Commercial dashboard, catalog, tables/QR, SLA) | `apps/portal` → `/admin` |
 
 ## Local Setup
 
-1. Copy environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-2. Install dependencies and start PostgreSQL:
-   ```bash
-   pnpm install
-   pnpm db:up
-   ```
-3. Push schema, apply RLS policies, and seed pilot restaurant (**ARGENTO Parrilla & Restaurante**):
-   ```bash
-   pnpm --filter @sunnix/api prisma:push
-   Get-Content apps/api/prisma/rls.sql | docker exec -i sunnix-gastro-postgres psql -U sunnix_admin -d sunnix_gastro -v ON_ERROR_STOP=1
-   pnpm db:seed
-   ```
-4. Run API (`:4000`) and Web (`:3000`):
-   ```bash
-   pnpm dev
-   ```
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up
+pnpm --filter @sunnix/api prisma:push
+pnpm db:seed
+pnpm dev
+```
 
-## Pilot Seed Accounts (`ARGENTO`)
+## Pilot Seed Accounts (`ARGENTO Parrilla & Restaurante`)
 
 All development seed accounts use password `Password123!`:
 - Admin: `admin@argento.com`
